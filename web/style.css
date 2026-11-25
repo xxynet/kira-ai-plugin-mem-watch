@@ -1,0 +1,156 @@
+:root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #21262d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #58a6ff;
+    --rss: #58a6ff;
+    --uss: #3fb950;
+    --pym: #d29922;
+    --warn: #f85149;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    padding: 24px;
+}
+
+#app { max-width: 1100px; margin: 0 auto; }
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+h1 { font-size: 22px; margin: 0 0 4px; }
+h1 .accent { color: var(--accent); font-weight: 600; font-size: 16px; }
+.sub { color: var(--text-dim); margin: 0; }
+
+.header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.range-tabs {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.range-tabs button {
+    background: transparent;
+    color: var(--text-dim);
+    border: none;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-size: 13px;
+}
+.range-tabs button + button { border-left: 1px solid var(--border); }
+.range-tabs button.active { background: var(--accent); color: #0d1117; font-weight: 600; }
+
+.btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-size: 13px;
+}
+.btn.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:hover:not(:disabled) { filter: brightness(1.15); }
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+.card .label { color: var(--text-dim); font-size: 12px; margin-bottom: 6px; }
+.card .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card .value.small { font-size: 14px; line-height: 1.5; }
+.card .hint { color: var(--text-dim); font-size: 11px; margin-top: 4px; }
+.value.rate-bad { color: var(--warn); }
+.value.rate-ok { color: var(--uss); }
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+}
+.panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.panel-head h2 { font-size: 15px; margin: 0; }
+.legend { color: var(--text-dim); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin: 0 2px 0 12px; }
+.dot.rss { background: var(--rss); }
+.dot.uss { background: var(--uss); }
+.dot.pym { background: var(--pym); }
+
+#chart-wrap { position: relative; }
+#chart { width: 100%; height: 380px; display: block; }
+.empty { color: var(--text-dim); text-align: center; padding: 60px 0; }
+
+#tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: #1c2128;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,.5);
+}
+
+footer {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-top: 14px;
+}
+
+#boot-error {
+    background: var(--panel);
+    color: var(--warn);
+    border: 1px solid var(--warn);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#boot-error[hidden] {
+    display: none;
+}
+
+.events-panel { margin-top: 20px; }
+.events-hint { color: var(--text-dim); font-size: 12px; }
+.events-table-wrap { overflow: auto; max-height: 360px; }
+.events-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+.events-table th, .events-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.events-table th { color: var(--text-dim); background: var(--panel); position: sticky; top: 0; }
+.events-table td { font-variant-numeric: tabular-nums; }

@@ -1,0 +1,89 @@
+{
+  "section_sampling": {
+    "type": "section",
+    "name": "采样",
+    "collapsed": false,
+    "fields": {
+      "sample_interval": {
+        "type": "integer",
+        "name": "采样间隔（秒）",
+        "default": 300,
+        "hint": "默认 300 秒（5 分钟）采样一次，最小 30 秒。间隔越小落盘越多，小内存机器建议 ≥300。"
+      },
+      "enable_tracemalloc": {
+        "type": "switch",
+        "name": "启用 tracemalloc",
+        "default": false,
+        "hint": "Python 层分配追踪，本身有开销与额外内存，仅排查 Python 层泄漏时临时开启（需重启生效）。"
+      },
+      "enable_gc_objects": {
+        "type": "switch",
+        "name": "启用 gc 对象计数",
+        "default": false,
+        "hint": "每次采样遍历 gc.get_objects() 统计对象总数，开销较大，默认关闭。"
+      },
+      "gc_objects_interval": {
+        "type": "integer",
+        "name": "gc 对象计数间隔（倍）",
+        "default": 6,
+        "hint": "每 N 次采样才做一次 gc 对象计数（低频），仅在启用 gc 对象计数时生效，最小 1。"
+      }
+    }
+  },
+  "section_storage": {
+    "type": "section",
+    "name": "存储与清理",
+    "collapsed": true,
+    "fields": {
+      "max_rows": {
+        "type": "integer",
+        "name": "最大保留条数",
+        "default": 100000,
+        "hint": "超过后自动删除最旧的采样点，防止数据库无限膨胀。0 表示不按条数限制。"
+      },
+      "max_days": {
+        "type": "integer",
+        "name": "最大保留天数",
+        "default": 30,
+        "hint": "删除早于该天数的采样点。0 表示不按时间限制。"
+      }
+    }
+  },
+  "section_alert": {
+    "type": "section",
+    "name": "阈值告警",
+    "collapsed": true,
+    "fields": {
+      "alert_enabled": {
+        "type": "switch",
+        "name": "启用告警",
+        "default": false,
+        "hint": "增长速率或绝对占用超阈值时向目标会话推送提示。"
+      },
+      "alert_session": {
+        "type": "string",
+        "name": "告警目标会话",
+        "default": "",
+        "hint": "路由 SID，如 qq:gm:123456 或 qq:dm:654321。留空则不发送。"
+      },
+      "alert_rss_mb": {
+        "type": "float",
+        "name": "RSS 告警阈值（MB）",
+        "default": 600.0,
+        "hint": "RSS 超过该值触发告警。"
+      },
+      "alert_growth_mb_h": {
+        "type": "float",
+        "name": "增长速率告警阈值（MB/小时）",
+        "default": 10.0,
+        "hint": "相对基线的增长速率超过该值触发告警。"
+      },
+      "alert_cooldown_min": {
+        "type": "integer",
+        "name": "告警冷却（分钟）",
+        "default": 60,
+        "hint": "同类告警之间的最小间隔，防止刷屏，最小 5。"
+      }
+    }
+  }
+}

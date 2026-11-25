@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KiraAI 内存监控</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div id="app">
+        <header>
+            <div>
+                <h1>内存监控 <span class="accent">Memory Watch</span></h1>
+                <p class="sub">进程 RSS / USS 长期趋势采样（数据存于插件 SQLite）</p>
+            </div>
+            <div class="header-actions">
+                <div class="range-tabs" id="range-tabs">
+                    <button data-range="6h">6 小时</button>
+                    <button data-range="24h" class="active">24 小时</button>
+                    <button data-range="7d">7 天</button>
+                    <button data-range="all">全部</button>
+                </div>
+                <button id="btn-sample" class="btn primary">立即采样一次</button>
+                <button id="btn-refresh" class="btn">刷新</button>
+            </div>
+        </header>
+
+        <div id="boot-error" role="alert" hidden></div>
+
+        <section class="cards" id="stat-cards">
+            <div class="card"><div class="label">当前 RSS</div><div class="value" id="st-current">–</div><div class="hint" id="st-current-uss"></div></div>
+            <div class="card"><div class="label">基线 RSS（最早采样）</div><div class="value" id="st-baseline">–</div><div class="hint" id="st-baseline-ts"></div></div>
+            <div class="card"><div class="label">峰值 RSS</div><div class="value" id="st-peak">–</div><div class="hint" id="st-min"></div></div>
+            <div class="card"><div class="label">增长速率</div><div class="value" id="st-rate">–</div><div class="hint">相对基线，MB/小时</div></div>
+            <div class="card"><div class="label">运行时长</div><div class="value" id="st-uptime">–</div><div class="hint" id="st-count"></div></div>
+            <div class="card"><div class="label">线程 / GC / Python</div><div class="value small" id="st-gc">–</div><div class="hint" id="st-tracemalloc"></div></div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>内存趋势</h2>
+                <div class="legend">
+                    <span class="dot rss"></span>RSS
+                    <span class="dot uss"></span>USS
+                    <span class="dot pym"></span>Python(tracemalloc)
+                </div>
+            </div>
+            <div id="chart-wrap">
+                <canvas id="chart"></canvas>
+                <div id="tooltip" hidden></div>
+            </div>
+            <div id="chart-empty" class="empty" hidden>暂无数据，请等待采样或点击「立即采样一次」。</div>
+        </section>
+
+        <section class="panel events-panel" id="events-panel">
+            <div class="panel-head">
+                <h2 data-events-i18n="title">生命周期记录</h2>
+            </div>
+            <p class="events-hint" data-events-i18n="hint">显示当前时间范围内最近 1000 条事件</p>
+            <div class="events-table-wrap" id="events-table-wrap" hidden>
+                <table class="events-table">
+                    <thead><tr>
+                        <th data-events-i18n="time">时间</th>
+                        <th data-events-i18n="event">事件</th>
+                        <th data-events-i18n="pid">进程 PID</th>
+                        <th data-events-i18n="rss">内存 RSS</th>
+                        <th data-events-i18n="uptime">进程运行时长</th>
+                    </tr></thead>
+                    <tbody id="events-body"></tbody>
+                </table>
+            </div>
+            <p id="events-empty" class="empty" data-events-i18n="empty">当前时间范围内暂无生命周期记录。</p>
+        </section>
+
+        <footer>
+            <span id="last-update">–</span>
+            <span id="api-mode"></span>
+        </footer>
+    </div>
+    <script src="./feedback.js"></script>
+    <script src="./events.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

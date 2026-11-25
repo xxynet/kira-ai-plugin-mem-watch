@@ -1,0 +1,24 @@
+{
+  "plugin_id": "kira-ai-plugin-mem-watch",
+  "display_name": "内存监控",
+  "version": "1.0.0",
+  "core_version": ">=3.0.0rc1,<4.0.0",
+  "author": "KiraAI Plugin Contributors",
+  "repo": "https://github.com/xxynet/kira-ai-plugin-mem-watch",
+  "description": "定时采样进程 RSS/USS、线程数、gc 计数与 tracemalloc（可选）等内存指标并落盘 SQLite，提供 WebUI 曲线页展示趋势、基线、增长速率与峰值，支持阈值告警，用于长期排查 Docker 小内存机器上的内存泄漏。",
+  "tags": [
+    "utility",
+    "monitor",
+    "diagnostics"
+  ],
+  "locales": {
+    "zh": {
+      "display_name": "内存监控",
+      "description": "定时采样内存指标并落盘，WebUI 展示趋势图与告警。"
+    },
+    "en": {
+      "display_name": "Memory Watch",
+      "description": "Periodically sample memory metrics, visualize trends and raise alerts."
+    }
+  }
+}
