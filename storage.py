@@ -34,7 +34,25 @@ CREATE TABLE IF NOT EXISTS events (
     uptime_s INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
+CREATE TABLE IF NOT EXISTS trim_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts INTEGER NOT NULL,
+    pid INTEGER NOT NULL,
+    trim_result INTEGER NOT NULL,
+    duration_ms REAL NOT NULL,
+    before_rss_mb REAL,
+    after_rss_mb REAL,
+    before_uss_mb REAL,
+    after_uss_mb REAL,
+    rss_released_mb REAL,
+    uss_released_mb REAL
+);
+CREATE INDEX IF NOT EXISTS idx_trim_records_ts ON trim_records(ts);
 """
+
+_TRIM_FIELDS = ("ts", "pid", "trim_result", "duration_ms", "before_rss_mb",
+                "after_rss_mb", "before_uss_mb", "after_uss_mb",
+                "rss_released_mb", "uss_released_mb")
 
 
 class SampleStore:
@@ -156,6 +174,32 @@ class SampleStore:
             "first_rss_mb": first_rss,
         }
 
+    async def add_trim_record(self, record: dict) -> dict:
+        async with self._lock:
+            return await asyncio.to_thread(self._add_trim_record_sync, record)
+
+    def _add_trim_record_sync(self, record: dict) -> dict:
+        conn = self._connect()
+        with conn:
+            cursor = conn.execute(
+                f"INSERT INTO trim_records ({','.join(_TRIM_FIELDS)})"
+                f" VALUES ({','.join('?' for _ in _TRIM_FIELDS)})",
+                tuple(record.get(key) for key in _TRIM_FIELDS),
+            )
+        return {"id": cursor.lastrowid, **record}
+
+    async def query_trim_records(self, since: int, until: int) -> list[dict]:
+        async with self._lock:
+            return await asyncio.to_thread(self._query_trim_records_sync, since, until)
+
+    def _query_trim_records_sync(self, since: int, until: int) -> list[dict]:
+        rows = self._connect().execute(
+            f"SELECT id,{','.join(_TRIM_FIELDS)} FROM trim_records"
+            " WHERE ts >= ? AND ts <= ? ORDER BY ts DESC, id DESC LIMIT 1000",
+            (since, until),
+        ).fetchall()
+        return [dict(zip(("id", *_TRIM_FIELDS), row)) for row in rows]
+
     async def cleanup(self, max_rows: int, max_days: int) -> int:
         """Trim oldest rows beyond the configured limits; return deleted count."""
         if max_rows <= 0 and max_days <= 0:
@@ -167,7 +211,7 @@ class SampleStore:
         conn = self._connect()
         deleted = 0
         with conn:
-            for table, key in (("samples", "ts"), ("events", "id")):
+            for table, key in (("samples", "ts"), ("events", "id"), ("trim_records", "id")):
                 if max_days > 0:
                     cutoff = int(time.time()) - max_days * 86400
                     cur = conn.execute(f"DELETE FROM {table} WHERE ts < ?", (cutoff,))

@@ -1,7 +1,7 @@
 {
   "plugin_id": "kira-ai-plugin-mem-watch",
   "display_name": "内存监控",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "core_version": ">=3.0.0rc1,<4.0.0",
   "author": "KiraAI Plugin Contributors",
   "repo": "https://github.com/xxynet/kira-ai-plugin-mem-watch",

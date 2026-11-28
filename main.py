@@ -26,9 +26,11 @@ from core.plugin import (
 try:
     from .metrics import collect_sample, parse_gc_counts
     from .storage import SampleStore
+    from .memory_trim import TrimUnsupported, trim_memory, trim_support
 except ImportError:  # direct import (tests)
     from metrics import collect_sample, parse_gc_counts
     from storage import SampleStore
+    from memory_trim import TrimUnsupported, trim_memory, trim_support
 
 PLUGIN_ID = "kira-ai-plugin-mem-watch"
 
@@ -77,6 +79,7 @@ class MemWatchPlugin(BasePlugin):
         self._tracemalloc_started = False
         self._stop_event = asyncio.Event()
         self._shutdown_recorded = False
+        self._trim_lock = asyncio.Lock()
 
     # ---------- lifecycle ----------
 
@@ -127,6 +130,10 @@ class MemWatchPlugin(BasePlugin):
 
     async def terminate(self, stop_only: bool = False):
         """Cancel the sampler and close the DB. Never raises."""
+        async with self._trim_lock:
+            await self._terminate(stop_only)
+
+    async def _terminate(self, stop_only: bool):
         if self._task is not None:
             self._task.cancel()
             try:
@@ -247,10 +254,53 @@ class MemWatchPlugin(BasePlugin):
     @register.page(
         "/dashboard",
         menu=PageMenu(label={"zh": "内存监控", "en": "Memory Watch"},
-                      icon="Odometer", order=60),
+                      icon="Cpu", order=60),
     )
     def dashboard(self):
         return PluginPage.from_folder("./web")
+
+    @register.api("GET", "/trim")
+    async def api_trim_records(self, range: str = "24h"):
+        if self._store is None:
+            return {"status": "error", "msg": "plugin not initialized"}
+        try:
+            support = await asyncio.to_thread(trim_support)
+            now = int(time.time())
+            span = RANGE_PRESETS.get(range, RANGE_PRESETS["24h"])
+            records = await self._store.query_trim_records(now - span if span else 0, now)
+            return {"status": "ok", **support, "data": records}
+        except Exception as exc:
+            logger.error(f"[{PLUGIN_ID}] reading trim records failed: {exc}")
+            return {"status": "error", "msg": str(exc)}
+
+    @register.api("POST", "/trim")
+    async def api_trim(self, payload: dict | None = None):
+        if self._trim_lock.locked():
+            return {"status": "error", "msg": "memory trim already in progress"}
+        async with self._trim_lock:
+            if self._store is None:
+                return {"status": "error", "msg": "plugin not initialized"}
+            # Keep the store alive even if the HTTP client disconnects mid-trim.
+            task = asyncio.create_task(self._trim_and_record())
+            try:
+                return await asyncio.shield(task)
+            except asyncio.CancelledError:
+                await task
+                raise
+
+    async def _trim_and_record(self):
+        record = None
+        try:
+            record = await asyncio.to_thread(trim_memory)
+            logger.info(f"[{PLUGIN_ID}] malloc_trim(0): {json.dumps(record, ensure_ascii=False)}")
+            record = await self._store.add_trim_record(record)
+            await self._store.cleanup(self._cfg["max_rows"], self._cfg["max_days"])
+            return {"status": "ok", "data": record}
+        except TrimUnsupported as exc:
+            return {"status": "error", "code": "unsupported", "msg": str(exc)}
+        except Exception as exc:
+            logger.error(f"[{PLUGIN_ID}] memory trim or recording failed: {exc}")
+            return {"status": "error", "msg": str(exc), "data": record}
 
     @register.api("GET", "/samples")
     async def api_samples(self, range: str = "24h"):
