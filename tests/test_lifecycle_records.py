@@ -128,8 +128,10 @@ def test_records_are_served_with_the_dashboard_and_samples_route(tmp_path):
                 response = await client.get(route)
                 assert response.status_code == 200
                 assert 'id="events-panel"' in response.text
+                assert 'id="trim-panel"' in response.text
                 assert response.text.index('./events.js') < response.text.index('./app.js')
                 assert (await client.get(route + "/events.js")).status_code == 200
+                assert (await client.get(route + "/trim.js")).status_code == 200
                 response = await client.get(f"/api/plugin/{pid}/samples", params={"range": "all"})
                 assert response.status_code == 200
                 payload = response.json()

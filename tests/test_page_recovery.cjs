@@ -41,7 +41,7 @@ function setup(api) {
         setInterval: callback => timers.push(callback),
         URLSearchParams,
     };
-    for (const name of ["events.js", "feedback.js", "app.js"]) {
+    for (const name of ["events.js", "feedback.js", "trim.js", "app.js"]) {
         vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../web", name), "utf8"), sandbox);
     }
     return { document, timers, logs };
@@ -56,6 +56,7 @@ test("a partial request failure preserves other cards and automatic refresh reco
     const failure = new Error("samples unavailable: complete upstream error");
     const { document, timers, logs } = setup({
         get(endpoint) {
+            if (endpoint === "trim") return Promise.resolve({ status: "ok", supported: false, reason: "linux_glibc_required", data: [] });
             if (endpoint === "current") return Promise.resolve(current);
             return failing ? Promise.reject(failure) : Promise.resolve(legacySamples);
         },
@@ -76,7 +77,8 @@ test("a partial request failure preserves other cards and automatic refresh reco
 
 test("legacy samples load without errors and manual sampling failures remain inline", async () => {
     const { document, logs } = setup({
-        get: endpoint => Promise.resolve(endpoint === "current" ? current : legacySamples),
+        get: endpoint => Promise.resolve(endpoint === "current" ? current :
+            endpoint === "trim" ? { status: "ok", supported: false, reason: "linux_glibc_required", data: [] } : legacySamples),
         post: () => Promise.reject(new Error("write failed: full details $&")),
     });
     await flush();

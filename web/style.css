@@ -148,6 +148,9 @@ footer {
 }
 
 .events-panel { margin-top: 20px; }
+.trim-panel { margin-top: 20px; }
+.trim-panel .panel-head { flex-wrap: wrap; gap: 12px; }
+#trim-error { color: var(--warn); white-space: pre-wrap; overflow-wrap: anywhere; }
 .events-hint { color: var(--text-dim); font-size: 12px; }
 .events-table-wrap { overflow: auto; max-height: 360px; }
 .events-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }

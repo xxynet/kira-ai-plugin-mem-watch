@@ -1,5 +1,7 @@
 # kira-ai-plugin-mem-watch 内存监控插件
 
+当前版本：**1.1.0**。
+
 KiraAI v3 插件：定时采样进程内存指标（RSS / USS / 线程数 / gc / tracemalloc 可选），
 落盘 SQLite，提供 WebUI 趋势曲线页（基线 / 峰值 / 增长速率 / 阈值告警），
 用于长期排查 Docker 小内存机器上的内存缓慢上涨与疑似泄漏。
@@ -13,16 +15,20 @@ kira-ai-plugin-mem-watch/
 ├── schema.json        # 配置 schema（WebUI 自动生成配置界面）
 ├── main.py            # 插件主类：采样任务、API 路由、页面注册、告警
 ├── metrics.py         # 指标采集（/proc 优先，psutil 兜底，读不到降级为 None）
+├── memory_trim.py     # Linux/glibc 支持检测及手动 malloc_trim(0) 前后测量
 ├── storage.py         # SQLite 存储与自动清理（线程中执行，不阻塞事件循环）
 ├── web/               # 插件自带 WebUI 页面（零依赖、离线可用）
 │   ├── index.html
 │   ├── style.css      # 深色主题，贴近后台面板风格
 │   ├── app.js         # 手写 canvas 折线图，无 CDN 依赖
 │   ├── events.js      # 生命周期记录及中英文翻译
-│   └── feedback.js    # 页内错误提示及中英文翻译
+│   ├── feedback.js    # 页内错误提示及中英文翻译
+│   └── trim.js        # 手动释放按钮、历史记录及中英文翻译
 └── tests/
     ├── test_mem_watch.py
     ├── test_lifecycle_records.py
+    ├── test_memory_trim.py
+    ├── test_trim_ui.cjs
     ├── test_events_ui.cjs
     └── test_page_recovery.cjs
 ```
@@ -64,6 +70,18 @@ Linux 优先通过 `/proc` 读取内存指标；Windows 上建议确认宿主环
 - 加载或采样失败时显示页内提示，保留卡片和图表，不覆盖整页；自动刷新继续运行，恢复后清除提示。
   若旧后端响应尚未提供 `events` 字段，生命周期区按空记录显示，其余内存数据仍正常加载。
 - 「立即采样一次」按钮（POST `/api/plugin/kira-ai-plugin-mem-watch/sample-now`）。
+- 侧边栏使用芯片图标（`Cpu`）；「手动释放空闲内存」区域提供 `malloc_trim(0)` 按钮。
+  仅在 Linux 且当前进程提供 glibc 接口时启用；Windows、musl 等不支持的环境禁用按钮并解释原因。
+  此操作只尝试归还分配器的空闲页，不执行 `gc.collect()`，也不会清空消息、缓存或存活对象。
+  每次记录执行时间、PID、RSS/USS 前后值、观测减少量、原生返回值及调用耗时，支持中英文。
+  减少量按「执行前减执行后」计算；内存上涨会显示「增加」，读不到指标显示「不可用」，不会虚报释放量。
+  并发任务可能影响测量结果；原生返回 0 表示没有归还空闲页，不是调用失败，返回 1 也不是释放字节数。
+  记录存入同一个 `samples.db` 的 `trim_records` 表，刷新页面或重启后仍保留，按所选时间范围展示最近 1000 条。
+  旧数据库自动新增此表，保留已有采样和生命周期事件，三类记录分别遵循 `max_rows` / `max_days` 限制。
+  接口为 GET `/api/plugin/kira-ai-plugin-mem-watch/trim`（支持情况和记录）及 POST 同路径（手动执行）。
+  执行过程在线程中完成，防止重复点击并拒绝重叠请求；插件停止时等待在途操作记录完成后再关闭数据库。
+  若数据库写入失败，页面保留本次测量并显示完整错误，项目日志也会记录测量结果；该记录不会因此自动重试执行。
+  释放没有固定收益，频繁执行可能增加后续分配开销；当前不提供定时自动执行。
 - 页面下方显示生命周期记录，随时间范围切换和刷新同步更新，最多展示范围内最近 1000 条。
   包含插件初始化 `initialized`、系统全部插件加载完成 `loaded`、实例内重新初始化 `reload`、
   系统开始关闭 `shutdown`、插件停止 `terminated`，记录时间、PID、RSS 和进程运行时长。
@@ -99,7 +117,7 @@ python -m pytest data/plugins/kira-ai-plugin-mem-watch/tests -v
 前端回归测试使用 Node.js 18+，只依赖 Node.js 内置模块，无需 `npm install`：
 
 ```bash
-node --test data/plugins/kira-ai-plugin-mem-watch/tests/test_events_ui.cjs data/plugins/kira-ai-plugin-mem-watch/tests/test_page_recovery.cjs
+node --test data/plugins/kira-ai-plugin-mem-watch/tests/test_events_ui.cjs data/plugins/kira-ai-plugin-mem-watch/tests/test_page_recovery.cjs data/plugins/kira-ai-plugin-mem-watch/tests/test_trim_ui.cjs
 ```
 
 测试使用临时数据库或模拟页面，不会启动 KiraAI 服务，也不会修改实际采样记录。

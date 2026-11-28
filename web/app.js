@@ -171,7 +171,7 @@
 
     function refresh() {
         window.MemWatchFeedback.clear();
-        return Promise.allSettled([loadSamples(), loadCurrent()]).then(function (results) {
+        return Promise.allSettled([loadSamples(), loadCurrent(), window.MemWatchTrim.load(state.range)]).then(function (results) {
             results.forEach(function (result) {
                 if (result.status === "rejected") showError(result.reason);
             });
@@ -352,15 +352,18 @@
         window.addEventListener("resize", function () { if (canvas) drawChart(); });
 
         initApi().then(function () {
+            window.MemWatchTrim.init(api, refresh);
             var bridge = window.PluginPageContext;
             if (bridge && typeof bridge.getContext === "function") {
                 window.MemWatchEvents.setLocale((bridge.getContext() || {}).locale);
                 window.MemWatchFeedback.setLocale((bridge.getContext() || {}).locale);
+                window.MemWatchTrim.setLocale((bridge.getContext() || {}).locale);
             }
             if (bridge && typeof bridge.onContext === "function") {
                 bridge.onContext(function (context) {
                     window.MemWatchEvents.setLocale(context.locale);
                     window.MemWatchFeedback.setLocale(context.locale);
+                    window.MemWatchTrim.setLocale(context.locale);
                 });
             }
             document.getElementById("api-mode").textContent =
